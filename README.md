@@ -1,2 +1,64 @@
-# capkn-job-verifier-demo
-Read-only job CSV comparison demo, synthetic fixtures and integration guide for CAPKN on Apify. No actor source or credentials.
+# CAPKN · Hospitality Job Verifier
+
+**Trust your data.** Compare two authorized job-listing CSV exports before updating a job board. Missing from an export does **not** prove a vacancy has closed.
+
+[View CAPKN on Apify](https://apify.com/capkn/hospitality-job-verifier) · [Prefilled public example](https://apify.com/capkn/hospitality-job-verifier/examples/compare-two-hospitality-job-listing-csvs)
+
+## 30-second fictional example
+
+Two exports both contain three listings, but their IDs differ.
+
+| ID | Expected result | Evidence |
+| --- | --- | --- |
+| DEMO-A | Changed in export | Title and location changed |
+| DEMO-B | Missing from later export | Verify with source; not proof of closure |
+| DEMO-C | Unchanged | Title and location match |
+| DEMO-D | New in later export | Restaurant Supervisor, New York |
+
+Viewing this static demo is free; it triggers no Actor run. The listed price is $0.02 per completed audit on Apify. Review platform pricing and any usage charges before running.
+
+## Integration guide
+
+1. Export two authorized snapshots of the **same employer and board scope**, using stable IDs and timestamps. Confirm independent source counts and completeness; row counts copied from the files are not independent evidence.
+2. Preserve the six headers below. Do not include applicant data, credentials or customer secrets.
+3. Open the prefilled Apify example above and inspect the pricing and input fields before running. Replace the fictional CSVs with supported authorized data and declare scope, dates, counts and completeness truthfully.
+4. Compare output rows to trusted upstream evidence. New-only or filtered datasets are not complete snapshots. If identity, dates, scope or completeness are uncertain, hold for human review.
+5. Treat every result as a review aid, not permission to delete, close, publish or modify any vacancy.
+
+## Example data (fictional)
+
+Before CSV:
+
+```csv
+employer,board,jobId,title,location,capturedAt
+demo-hospitality,us-management,DEMO-A,Restaurant Manager,New York,2026-12-01T00:00:00+00:00
+demo-hospitality,us-management,DEMO-B,Bar Manager,New York,2026-12-01T00:00:00+00:00
+demo-hospitality,us-management,DEMO-C,Food & Beverage Manager,New York,2026-12-01T00:00:00+00:00
+```
+
+After CSV:
+
+```csv
+employer,board,jobId,title,location,capturedAt
+demo-hospitality,us-management,DEMO-A,Restaurant Operations Manager,Chicago,2026-12-02T00:00:00+00:00
+demo-hospitality,us-management,DEMO-C,Food & Beverage Manager,New York,2026-12-02T00:00:00+00:00
+demo-hospitality,us-management,DEMO-D,Restaurant Supervisor,New York,2026-12-02T00:00:00+00:00
+```
+
+Expected review states (not a live execution receipt):
+
+```csv
+jobId,expected_state,changedFields
+DEMO-A,changed_in_export,title|location
+DEMO-B,removed_from_export,
+DEMO-C,listed_unchanged,
+DEMO-D,newly_listed_in_export,
+```
+
+## Scope and safety
+
+This repository contains synthetic example data and documentation only. It contains no commercial Actor code, API keys or executable integration. CAPKN does not scrape job boards, confirm real-world job status, process applicant information or make live changes. No Make or n8n integration is claimed to be released. Expected outcomes are static, not a certification of a live API run.
+
+For an evaluation, supply a previously reviewed, authorized and anonymized comparable export pair. Measure accepted differences, false positives and reviewer time before integrating. Use the [official Apify product](https://apify.com/capkn/hospitality-job-verifier) for product feedback.
+
+**CAPKN · Trust Your Data**
