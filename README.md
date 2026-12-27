@@ -17,6 +17,12 @@ Two exports both contain three listings, but their IDs differ.
 
 Viewing this static demo is free; it triggers no Actor run. The listed price is $0.02 per completed audit on Apify. Review platform pricing and any usage charges before running.
 
+## Prepare CSV input offline
+
+[Download the V2 CSV input helper](CAPKN_CSV_Input_Helper_v2.html) (open the file on GitHub and choose **Download raw file**, then open the saved HTML locally). Select two authorized CSV exports, confirm scope and coverage, and generate JSON for the existing Apify Actor. The helper performs preliminary checks in your browser and makes no network request; it neither runs an audit nor charges you. Review prepared input before submitting it to Apify, whose storage and pricing terms apply.
+
+V2 prevents stale results when input files or declarations change during preparation. Local automated tests: 15/15 parser/validation and 5/5 form-event simulation. Browser/device usability and customer outcomes have not been independently measured.
+
 ## Integration guide
 
 1. Export two authorized snapshots of the **same employer and board scope**, using stable IDs and timestamps. Confirm independent source counts and completeness; row counts copied from the files are not independent evidence.
@@ -57,7 +63,7 @@ DEMO-D,newly_listed_in_export,
 
 ## Scope and safety
 
-This repository contains synthetic example data and documentation only. It contains no commercial Actor code, API keys or executable integration. CAPKN does not scrape job boards, confirm real-world job status, process applicant information or make live changes. No Make or n8n integration is claimed to be released. Expected outcomes are static, not a certification of a live API run.
+This repository contains synthetic example data, documentation and a standalone browser-local input helper. It contains no commercial Actor code, API keys, customer data or live integration. CAPKN does not scrape job boards, confirm real-world job status, process applicant information or make live changes. No Make or n8n integration is claimed to be released. Expected outcomes are static, not a certification of a live API run.
 
 For an evaluation, supply a previously reviewed, authorized and anonymized comparable export pair. Measure accepted differences, false positives and reviewer time before integrating. Use the [official Apify product](https://apify.com/capkn/hospitality-job-verifier) for product feedback.
 
