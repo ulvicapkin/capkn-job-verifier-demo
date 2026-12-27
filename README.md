@@ -4,6 +4,10 @@
 
 [View CAPKN on Apify](https://apify.com/capkn/hospitality-job-verifier) · [Prefilled public example](https://apify.com/capkn/hospitality-job-verifier/examples/compare-two-hospitality-job-listing-csvs)
 
+## Interactive 100-row demo
+
+[Download the interactive demo](CAPKN_Feed_Demo.html) (choose **Download raw file** on GitHub and open the saved HTML locally). Both fictional exports contain 100 rows, but comparing IDs reveals 5 missing, 5 new and 10 changed entries; 85 remain unchanged. Switch to incomplete coverage to see why missing IDs require verification. The demo runs offline, uses only its built-in synthetic sample and starts no paid Actor run. For your own authorized exports use the separate input helper below and review Apify pricing before running.
+
 ## 30-second fictional example
 
 Two exports both contain three listings, but their IDs differ.
