@@ -8,6 +8,27 @@
 
 An unchanged total does not mean an unchanged feed: compare stable **posting IDs** (not aggregated job-group IDs), titles and locations. Check scope and completeness before treating a missing posting as evidence.
 
+## A net count of −69 concealed 361 record-level differences
+
+**Independent public-data benchmark · 29 December 2026. Not a customer case study.**
+
+Two public job-feed snapshots dated 22 and 28 December 2026 represented 21 technology companies and contained 6,657 and 6,588 records respectively. A net change of −69 concealed **361 record-level differences**: 200 previously observed IDs absent from the later export, 131 newly observed IDs and 30 title/location changes. The other 6,427 IDs were unchanged.
+
+| Check | Result |
+| --- | ---: |
+| Distinct record states compared | 6,788 |
+| Existing beta, independently compared groups | 20/21 passed |
+| Corrected candidate, independently compared groups | 21/21 passed |
+| Local regression cases, corrected candidate | 49/49 passed |
+
+One group was rejected because a published title contained a horizontal tab. The corrected **private, unreleased** candidate retained the tab in text fields while preserving validation and spreadsheet protections. It matched the independent SQLite comparison across all 21 groups. These were local tests, not a live production release, a customer outcome, or a time-saving claim.
+
+**Coverage matters:** the source may skip unsuccessful boards. Both snapshots were treated as incomplete; an absent or newly observed ID is uncertain, not proof of vacancy closure. Snapshot file dates were used as ordering anchors, not precise capture timestamps. CAPKN does not close jobs or modify live feeds.
+
+**Source:** [CleanFeeds — Tech Jobs Daily](https://huggingface.co/datasets/cleanfeeds/tech-jobs-daily), CC BY 4.0 compilation. Posting rights remain with the employers. Neither the data provider nor represented companies are CAPKN customers or endorsers.
+
+[Try the free fictional demo](https://ulvicapkin.pages.dev/capkin/demo/) · [View the current Apify product and its supported schema](https://apify.com/capkn/hospitality-job-verifier). The benchmark correction is not live. A pilot should measure decision accuracy and review time against the customer's present method.
+
 ## Closure-alert pilot (synthetic, offline)
 
 [Download the interactive alert-check demo](CAPKN-Alert-Check.html) and open the saved HTML locally. It includes four fictional board scenarios: empty board, changed board identity, equal count with a missing ID, and stable board. [Download the n8n workflow JSON](CAPKN-n8n.json), import it into your own n8n instance and run manually with its built-in examples. It has no credentials, network calls, scheduled triggers, automatic closures or paid Actor calls. It is a separate pilot, not a claim that the Apify Actor is integrated with n8n or that the marketplace has accepted the template.
