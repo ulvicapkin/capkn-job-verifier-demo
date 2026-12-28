@@ -1,0 +1,88 @@
+{
+  "name": "CAPKN | Check job closures before sending alerts",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ec5e87d0-25f2-46d2-a90c-be8d8820df11",
+      "name": "Try four synthetic cases",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const before=Array.from({length:10},(_,i)=>'J'+(i+1))\nconst base={scope:'Harbor',currentScope:'Harbor',board:'ats-a/harbor',currentBoard:'ats-a/harbor',before,after:before,reportedClosed:[],expected:10,complete:true,error:false,previousAt:new Date(Date.now()-86400000).toISOString(),observedAt:new Date().toISOString()}\nreturn [{...base,after:[],expected:0,reportedClosed:before},{...base,currentBoard:'ats-b/harbor'},{...base,after:[...before.slice(1),'J11'],reportedClosed:['J1']},{...base}].map(json=>({json}))\n"
+      },
+      "id": "b5178de5-1661-400d-9f7b-7dd739a4234c",
+      "name": "Generate board snapshots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// CAPKN | One board per item. Each item must carry a complete current board read.\n// A change stream alone cannot establish whether the current board is empty.\nreturn $input.all().map(({json:x},index)=>{\n const reasons=[],flag=s=>{if(!reasons.includes(s))reasons.push(s)}\n const ok=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=160\n if(!ok(x.scope)||x.scope!==x.currentScope)flag('SCOPE_CHANGED')\n if(!ok(x.board)||x.board!==x.currentBoard)flag('CHECK_ATS_MIGRATION')\n if(x.complete!==true||x.error!==false)flag('INCOMPLETE_OR_FAILED')\n const t=Date.parse(x.observedAt),p=Date.parse(x.previousAt)\n if(![x.observedAt,x.previousAt].every(d=>typeof d==='string'&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString()===d)||p>=t||t>Date.now()+60000||t<Date.now()-900000)flag('CHECK_TIMESTAMPS')\n function ids(v){\n  if(!Array.isArray(v)||v.length>5000||!v.every(ok)){flag('INVALID_IDS');return new Set()}\n  const s=new Set(v);if(s.size!==v.length)flag('DUPLICATE_IDS');return s\n }\n const prior=ids(x.before),now=ids(x.after),closed=ids(x.reportedClosed)\n if(!prior.size)flag('NO_BASELINE')\n if(!now.size)flag('EMPTY_BOARD')\n if(x.expected!==now.size)flag('CHECK_TOTAL')\n const missing=[...prior].filter(i=>!now.has(i))\n if(prior.size&&missing.length/prior.size>=0.2)flag('BULK_DISAPPEARANCE')\n if([...closed].some(i=>now.has(i)||!prior.has(i)))flag('CONFLICTING_ALERT')\n const status=reasons.length?'HOLD':missing.length?'REVIEW':'NO_MISSING_IDS'\n const action=status==='HOLD'?'Pause closure alerts. Confirm board identity and repeat a complete read.':status==='REVIEW'?'Check the missing IDs against the employer before any closure.':'No missing IDs in this comparison.'\n return {pairedItem:{item:index},json:{scope:ok(x.scope)?x.scope:'Unverified',status,reasons,previous:prior.size,current:now.size,missingCount:missing.length,reviewIds:missing.slice(0,50),truncated:missing.length>50,autoCloseAllowed:false,action}}\n})\n"
+      },
+      "id": "f08905bc-3d13-489c-951e-efa821fe02e8",
+      "name": "CAPKN | Check closure alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## CAPKN • Before sending a closure alert\nRun manually. The four cases should show HOLD, HOLD, REVIEW and NO_MISSING_IDS. No network calls or credentials.\nUse the final Code node only on a separate branch with normalized full snapshots. Never connect this demo to a deletion step. Each input needs two arrays of unique IDs for one employer, a complete independent current read, expected count, board keys, error and completeness flags, UTC ISO times with milliseconds and a reportedClosed ID array. See the middle node. A changes-only feed is insufficient. Generate a failure item upstream if a source returns no items. The 20% threshold and 15-minute freshness window are pilot settings. No automatic closure.\n[CAPKN • Compare authorized CSV exports](https://apify.com/capkn/hospitality-job-verifier) — separate paid Actor, not invoked here.",
+        "width": 780,
+        "height": 310
+      },
+      "id": "722d2962-c591-4381-9ad0-346ddf6a92d0",
+      "name": "Pilot guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -270
+      ]
+    }
+  ],
+  "connections": {
+    "Try four synthetic cases": {
+      "main": [
+        [
+          {
+            "node": "Generate board snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate board snapshots": {
+      "main": [
+        [
+          {
+            "node": "CAPKN | Check closure alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -4,6 +4,16 @@
 
 [View CAPKN on Apify](https://apify.com/capkn/hospitality-job-verifier) · [Prefilled public example](https://apify.com/capkn/hospitality-job-verifier/examples/compare-two-hospitality-job-listing-csvs)
 
+## Catch silent changes in job feeds
+
+An unchanged total does not mean an unchanged feed: compare stable **posting IDs** (not aggregated job-group IDs), titles and locations. Check scope and completeness before treating a missing posting as evidence.
+
+## Closure-alert pilot (synthetic, offline)
+
+[Download the interactive alert-check demo](CAPKN-Alert-Check.html) and open the saved HTML locally. It includes four fictional board scenarios: empty board, changed board identity, equal count with a missing ID, and stable board. [Download the n8n workflow JSON](CAPKN-n8n.json), import it into your own n8n instance and run manually with its built-in examples. It has no credentials, network calls, scheduled triggers, automatic closures or paid Actor calls. It is a separate pilot, not a claim that the Apify Actor is integrated with n8n or that the marketplace has accepted the template.
+
+For real use, independently verify both authorized snapshot identities and completeness, counts, timestamps and IDs. The pilot flags suspicious cases, but cannot independently authenticate upstream declarations or prove a vacancy closed. Compare posting IDs at the same source granularity. Never connect the pilot to automatic closure or deletion. Review manual outputs before notifying anyone.
+
 ## Interactive 100-row demo
 
 [**Try the live demo — no download or account required**](https://ulvicapkin.pages.dev/capkin/demo/). Alternatively, [download the interactive demo](CAPKN_Feed_Demo.html) (choose **Download raw file** on GitHub and open the saved HTML locally). Both fictional exports contain 100 rows, but comparing IDs reveals 5 missing, 5 new and 10 changed entries; 85 remain unchanged. Switch to incomplete coverage to see why missing IDs require verification. The browser demo compares only its built-in synthetic sample and starts no paid Actor run; the downloadable version also works offline. For your own authorized exports use the separate input helper below and review Apify pricing before running.
@@ -67,7 +77,7 @@ DEMO-D,newly_listed_in_export,
 
 ## Scope and safety
 
-This repository contains synthetic example data, documentation and a standalone browser-local input helper. It contains no commercial Actor code, API keys, customer data or live integration. CAPKN does not scrape job boards, confirm real-world job status, process applicant information or make live changes. No Make or n8n integration is claimed to be released. Expected outcomes are static, not a certification of a live API run.
+This repository contains synthetic example data, documentation and a standalone browser-local input helper. It contains no commercial Actor code, API keys, customer data or live integration. CAPKN does not scrape job boards, confirm real-world job status, process applicant information or make live changes. The downloadable closure-alert workflow is a manual synthetic pilot only; no live Apify integration, Make integration or official n8n marketplace approval is claimed. Expected outcomes are static, not a certification of a live API run.
 
 For an evaluation, supply a previously reviewed, authorized and anonymized comparable export pair. Measure accepted differences, false positives and reviewer time before integrating. Use the [official Apify product](https://apify.com/capkn/hospitality-job-verifier) for product feedback.
 
