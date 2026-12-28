@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAPKN | CSV input preparation</title>
+<style>body{font:16px system-ui,sans-serif;color:#172633;background:#f6f8fa;margin:0}main{max-width:780px;margin:auto;padding:24px}h1{font-size:29px;margin:0 0 10px}h2{font-size:19px}section{background:white;border:1px solid #d9e1e6;border-radius:12px;padding:18px;margin:14px 0}label{display:block;margin:12px 0}input[type=number]{width:110px;padding:7px}input[type=file]{max-width:100%}button{background:#173e50;color:white;border:0;border-radius:8px;padding:13px 20px;font:bold 16px system-ui;cursor:pointer}textarea{width:100%;box-sizing:border-box;min-height:180px;border:1px solid #8ba2ac;border-radius:6px;padding:12px;font:13px monospace}a{color:#13586c}code{overflow-wrap:anywhere;font-size:13px}.muted{color:#52616b;font-size:14px}#status{white-space:pre-wrap;font-weight:bold}</style>
+<main><p class="muted">CAPKN • Existing Hospitality Job Verifier CSV Audit</p><h1>Prepare your audit input</h1><p>Choose two authorized CSV exports. Row counts and timestamps are extracted automatically. The file stays in your browser; nothing is uploaded by this helper. No audit or payment is initiated.</p>
+<p>Six supported fields: <code>employer,board,jobId,title,location,capturedAt</code>. Recognized alternate names include <code>employer_id,board_id,job_id,posting_id,job_title,job_location,captured_at,snapshot_at</code>; columns may be reordered. Review the normalized JSON before running. Unsupported or ambiguous columns are rejected. Do not include candidate data, names, contact details or other personal data.</p>
+<section><h2>1. Select exports</h2><label>Earlier export <input id="before" type="file" accept=".csv,text/csv"></label><label>Later export <input id="after" type="file" accept=".csv,text/csv"></label><p class="muted">Maximum 5,000 rows and 2 MiB per file. Each file must use one consistent ISO 8601 snapshot timestamp.</p></section>
+<section><h2>2. Confirm scope and coverage</h2><label><input type="checkbox" id="permission"> I am authorized to process both exports, and have excluded personal/applicant data.</label><label><input type="checkbox" id="scope"> Both exports cover the same intended employer/board scope.</label><label><input type="checkbox" id="bc"> Earlier export is complete and unfiltered.</label><label>Independent earlier total (required only if complete) <input id="bn" type="number" min="1" max="5000"></label><label><input type="checkbox" id="ac"> Later export is complete and unfiltered.</label><label>Independent later total (required only if complete) <input id="an" type="number" min="1" max="5000"></label><p class="muted">Leave completeness unchecked if unsure. Missing rows in incomplete exports are uncertain. An absent posting is not proof of closure.</p></section>
+<section><h2>3. Generate JSON</h2><button id="generate" type="button">Prepare input</button><p id="status" role="status" aria-live="polite"></p><label for="result">Prepared JSON (select and copy)</label><textarea id="result" readonly spellcheck="false"></textarea><p class="muted">The helper only performs preliminary format checks. The Actor independently validates inputs. This does not run an audit. Paste JSON into the existing <a href="https://apify.com/capkn/hospitality-job-verifier" target="_blank" rel="noopener noreferrer">Apify Actor</a>, review pricing and input before starting. Valid completed audits cost $0.02; Apify platform usage may apply. Your input and output can be stored by Apify.</p></section>
+</main><script>
+const HEADER = ["employer","board","jobId","title","location","capturedAt"];
+function parseCsv(s) {
+  if(typeof s!=="string" || new TextEncoder().encode(s).length>2097152) throw Error("CSV exceeds 2 MiB.");
+  s=s.replace(/^\uFEFF/,"");
+  const rows=[]; let row=[],field="",quoted=false,afterQuote=false;
+  function emit(){row.push(field);field="";afterQuote=false;}
+  function end(){emit();rows.push(row);row=[];}
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(quoted){if(c==='"'){if(s[i+1]==='"'){field+='"';i++;}else{quoted=false;afterQuote=true;}}else field+=c;continue;}
+    if(c===","){emit();continue;}
+    if(c==="\r"||c==="\n"){if(c==="\r"&&s[i+1]==="\n")i++;end();continue;}
+    if(afterQuote)throw Error("Unexpected characters after quoted field.");
+    if(c==='"'){if(field!=="")throw Error("Unexpected quote.");quoted=true;}else field+=c;
+  }
+  if(quoted)throw Error("Unterminated quote.");
+  if(row.length||field.length||afterQuote)end();
+  const supplied=rows.shift();
+  // Explicit, bounded aliases for the same six semantic fields. No automatic
+  // invention of scope, dates, IDs or completeness; unknown/ambiguous columns fail.
+  const aliases = {
+    employer:["employer","employer_id"], board:["board","board_id"],
+    jobId:["jobId","job_id","posting_id"], title:["title","job_title"],
+    location:["location","job_location"], capturedAt:["capturedAt","captured_at","snapshot_at"]
+  };
+  if(!supplied||supplied.length!==6)throw Error("Select an export with exactly the six supported fields; remove unrelated columns locally.");
+  const order=HEADER.map(key=>{
+    const matches=supplied.map((h,i)=>aliases[key].includes(h.trim())?i:-1).filter(i=>i>=0);
+    if(matches.length!==1)throw Error("Missing or ambiguous supported column: "+key+".");
+    return matches[0];
+  });
+  if(new Set(order).size!==6)throw Error("Column mapping is ambiguous.");
+  if(!rows.length||rows.length>5000)throw Error("Use 1–5,000 data rows.");
+  const canonicalRows=rows.map(line=>line.length===6?order.map(i=>line[i]):line);
+  rows.splice(0,rows.length,...canonicalRows);
+  if(!rows.length||rows.length>5000)throw Error("Use 1–5,000 data rows.");
+  const ids=new Set(),scope=new Set(); let timestamp=null;
+  for(const line of rows){
+    if(line.length!==6||line.some(x=>x.length>1000||/[\x00-\x1f\x7f-\x9f]/.test(x)))throw Error("Invalid row shape, field length, or control character.");
+    if(!line.slice(0,3).every(x=>/^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,127}$/.test(x))||!line[3].trim())throw Error("Stable nonempty IDs and title are required.");
+    const id=JSON.stringify(line.slice(0,3)); if(ids.has(id))throw Error("Duplicate job ID in an employer/board.");ids.add(id);
+    scope.add(JSON.stringify(line.slice(0,2)));
+    const t=line[5]; if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(t)||!Number.isFinite(Date.parse(t)))throw Error("Use an ISO 8601 timestamp with timezone.");
+    // Conservative: require identical timestamp strings per export; server still validates exact dates.
+    if(timestamp!==null&&timestamp!==t)throw Error("Use the same capturedAt value on every row.");
+    timestamp=t;
+  }
+  const quote=value=>'"'+value.replace(/"/g,'""')+'"';
+  const canonicalCsv=[HEADER.join(","),...rows.map(line=>line.map(quote).join(","))].join("\n")+"\n";
+  return {count:rows.length,timestamp,scope:[...scope].sort(),canonicalCsv};
+}
+function makeInput(beforeCsv,afterCsv,opts){
+  const b=parseCsv(beforeCsv),a=parseCsv(afterCsv);
+  if(Date.parse(a.timestamp)<=Date.parse(b.timestamp))throw Error("Later export must have a later timestamp.");
+  if(JSON.stringify(b.scope)!==JSON.stringify(a.scope))throw Error("Employer/board coverage differs.");
+  if(opts.authorized!==true||opts.sameUnfilteredScope!==true)throw Error("Confirm permission and matching intended scope manually.");
+  function expected(info,complete,raw){
+    if(complete!==true)return info.count;
+    if(raw===""||raw===null||raw===undefined)throw Error("Enter the independently trusted total for each complete export.");
+    const n=Number(raw);
+    if(!Number.isInteger(n)||n!==info.count)throw Error("Complete export count must match the independently trusted total; otherwise leave completeness unchecked.");
+    return n;
+  }
+  return {beforeCsv:b.canonicalCsv,afterCsv:a.canonicalCsv,beforeCapturedAt:b.timestamp,afterCapturedAt:a.timestamp,beforeComplete:opts.beforeComplete===true,afterComplete:opts.afterComplete===true,beforeExpectedRows:expected(b,opts.beforeComplete,opts.beforeExpectedRows),afterExpectedRows:expected(a,opts.afterComplete,opts.afterExpectedRows),authorized:true,sameUnfilteredScope:true};
+}
+if(typeof module!=="undefined")module.exports={parseCsv,makeInput};
+const $=id=>document.getElementById(id);
+let revision=0;
+$("generate").addEventListener("click",async()=>{
+ const current=++revision;
+ $("result").value="";$("status").textContent="";
+ try{
+   const b=$("before").files[0],a=$("after").files[0];
+   if(!b||!a)throw Error("Select both CSV files.");
+   if(b.size>2097152||a.size>2097152)throw Error("CSV exceeds 2 MiB.");
+   const decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
+   const opts={
+     authorized:$("permission").checked,sameUnfilteredScope:$("scope").checked,
+     beforeComplete:$("bc").checked,afterComplete:$("ac").checked,
+     beforeExpectedRows:$("bn").value,afterExpectedRows:$("an").value
+   };
+   const [beforeBytes,afterBytes]=await Promise.all([b.arrayBuffer(),a.arrayBuffer()]);
+   if(current!==revision)return;
+   const payload=makeInput(decoder.decode(beforeBytes),decoder.decode(afterBytes),opts);
+   $("result").value=JSON.stringify(payload,null,2);
+   $("status").textContent="Input prepared locally. Review the scope and completeness declarations before running.";
+ }catch(e){if(current===revision)$("status").textContent=e.message;}
+});
+for(const id of ["before","after","permission","scope","bc","ac","bn","an"]){
+ const invalidate=()=>{revision++;$("result").value="";$("status").textContent="Input changed. Generate again.";};
+ $(id).addEventListener("change",invalidate);
+ if(id==="bn"||id==="an")$(id).addEventListener("input",invalidate);
+}
+</script></html>
