@@ -33,9 +33,9 @@ Viewing this static demo is free; it triggers no Actor run. The listed price is 
 
 ## Prepare CSV input offline
 
-[Download the V2 CSV input helper](CAPKN_CSV_Input_Helper_v2.html) (open the file on GitHub and choose **Download raw file**, then open the saved HTML locally). Select two authorized CSV exports, confirm scope and coverage, and generate JSON for the existing Apify Actor. The helper performs preliminary checks in your browser and makes no network request; it neither runs an audit nor charges you. Review prepared input before submitting it to Apify, whose storage and pricing terms apply.
+[**Download the V3 CSV input helper**](CAPKN_CSV_Input_Helper_v3.html) (open the file on GitHub and choose **Download raw file**, then open the saved HTML locally). Select two authorized CSV exports, confirm scope and coverage, and generate JSON for the existing Apify Actor. The helper performs preliminary checks in your browser and makes no network request; it neither runs an audit nor charges you. Review prepared input before submitting it to Apify, whose storage and pricing terms apply.
 
-V2 prevents stale results when input files or declarations change during preparation. Local automated tests: 15/15 parser/validation and 5/5 form-event simulation. Browser/device usability and customer outcomes have not been independently measured.
+V3 accepts a bounded set of recognized field aliases and reordered columns, while preserving stable IDs, capture timestamps, explicit permission, scope and independent completeness declarations. It rejects ambiguous or unsupported columns. Local checks: 13/13 JavaScript validation scenarios, 1/1 normalized input against the comparison core, and 9/9 actual Chromium UI checks using fictional files (including no network requests and mobile width). These are not live Actor or customer tests. [Previous V2 helper](CAPKN_CSV_Input_Helper_v2.html) remains available. Before sending real exports to Apify, confirm restricted access for the run and its stores; do not submit confidential or personal data.
 
 ## Integration guide
 
